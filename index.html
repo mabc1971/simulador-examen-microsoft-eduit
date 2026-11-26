@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Examen Microsoft / Eduit — Integra-TE</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0f2a44;color:#12233a;line-height:1.5}
+header{background:#fff;color:#0f2a44;padding:28px 20px;text-align:center}
+header .tag{display:inline-block;background:#0078d4;color:#fff;padding:4px 12px;border-radius:999px;font-size:13px;font-weight:700;margin-bottom:12px}
+h1{font-size:clamp(26px,5vw,42px);line-height:1.1}
+header p{max-width:720px;margin:10px auto 0;color:#44546a}
+main{max-width:920px;margin:0 auto;padding:24px 16px 48px}
+.card{background:#fff;border-radius:16px;padding:24px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+.app{border:2px solid #dbe4ee;border-radius:14px;padding:18px;cursor:pointer;text-align:left;background:#f8fafc}
+.app:hover{border-color:#0078d4}
+.app h3{font-size:19px}
+.app p{color:#55677d;font-size:14px;margin-top:6px}
+.app .n{font-weight:700;color:#0078d4;margin-top:10px;display:block}
+.btn{display:inline-block;background:#0078d4;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;font-weight:700;cursor:pointer;margin-top:14px}
+.btn.secondary{background:#e7eef5;color:#0f2a44}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.mode{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.mode label{border:2px solid #dbe4ee;border-radius:10px;padding:10px 14px;cursor:pointer;background:#fff}
+.mode input{margin-right:6px}
+.topbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.timer{font-weight:800;font-size:20px;color:#b42318}
+.progress{height:10px;background:#e7eef5;border-radius:999px;overflow:hidden;margin:10px 0 18px}
+.progress i{display:block;height:100%;background:#0078d4}
+.q{font-size:21px;font-weight:700}
+.opts{margin-top:16px;display:grid;gap:10px}
+.opt{border:2px solid #dbe4ee;border-radius:12px;padding:14px;cursor:pointer;background:#fff;text-align:left;font-size:16px}
+.opt:hover{border-color:#0078d4}
+.opt.correct{border-color:#16803c;background:#e6f4ea}
+.opt.wrong{border-color:#b42318;background:#fdecea}
+.opt:disabled{cursor:default}
+.explain{background:#fff7e6;border:1px solid #f2c94c;border-radius:12px;padding:14px;margin-top:14px}
+.score{font-size:56px;font-weight:900;color:#0078d4}
+.pass{color:#16803c;font-weight:800}
+.fail{color:#b42318;font-weight:800}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+td,th{border-bottom:1px solid #e7eef5;padding:8px;text-align:left}
+small{color:#66788e}
+footer{text-align:center;color:#cbd8e6;padding:20px;font-size:14px}
+a{color:#0078d4}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<span class="tag">INTEGRA-TE • GRUPO EDUCARE • EDUIT</span>
+<h1>Simulador de Examen Microsoft / Eduit</h1>
+<p>Practica como en la certificación real: Word, Excel y PowerPoint, con temporizador, calificación inmediata y repaso por tema. Elige una aplicación o el examen mixto.</p>
+</header>
+<main>
+<section id="start" class="card">
+<h2>1. Elige tu examen</h2>
+<div class="grid">
+<button class="app" data-app="word"><h3>📄 Word</h3><p>Formato, estilos, tablas, referencias y trabajo colaborativo.</p><span class="n">10 preguntas • 15 min</span></button>
+<button class="app" data-app="excel"><h3>📊 Excel</h3><p>Fórmulas, funciones, formato, gráficos y análisis de datos.</p><span class="n">10 preguntas • 15 min</span></button>
+<button class="app" data-app="powerpoint"><h3>🎞️ PowerPoint</h3><p>Diapositivas, diseño, transiciones, animaciones y presentación.</p><span class="n">10 preguntas • 15 min</span></button>
+<button class="app" data-app="mixto"><h3>🏆 Examen mixto</h3><p>Lo mejor de las tres aplicaciones, como una certificación completa.</p><span class="n">20 preguntas • 30 min</span></button>
+</div>
+<h2 style="margin-top:22px">2. Elige el modo</h2>
+<div class="mode">
+<label><input type="radio" name="mode" value="practica" checked> Práctica — ves la explicación en cada pregunta</label>
+<label><input type="radio" name="mode" value="examen"> Examen — sin explicaciones hasta el final</label>
+</div>
+<p style="margin-top:14px"><small>Para aprobar necesitas <b>70% o más</b>. En modo examen el tiempo corre y al terminar se cierra automáticamente.</small></p>
+</section>
+
+<section id="quiz" class="card hidden">
+<div class="topbar"><div><b id="quizTitle"></b><div id="quizSub"></div></div><div class="timer" id="timer">15:00</div></div>
+<div class="progress"><i id="bar" style="width:0%"></i></div>
+<p class="q" id="question"></p>
+<div class="opts" id="options"></div>
+<div class="explain hidden" id="explain"></div>
+<button class="btn hidden" id="nextBtn">Siguiente →</button>
+</section>
+
+<section id="result" class="card hidden">
+<h2>Tu resultado</h2>
+<div class="score" id="score"></div>
+<p id="verdict"></p>
+<table id="breakdown"></table>
+<div id="review"></div>
+<p style="margin-top:16px">¿Quieres certificarte de verdad con Eduit? <a href="https://grupoeducare.com/tarjetasdigitales/dn/marco_bernal/" target="_blank" rel="noopener">Contacta a Marco Bernal, Integra-TE / Grupo Educare</a>.</p>
+<button class="btn" id="restartBtn">Volver a intentarlo</button>
+<button class="btn secondary" id="homeBtn">Elegir otro examen</button>
+</section>
+</main>
+<footer>Simulador de práctica — no es el examen oficial de Microsoft. Integra-TE / Grupo Educare • Eduit</footer>
+<script>
+const Q={
+word:[
+{q:"¿Qué atajo guarda un documento en Word?",o:["Ctrl + G","Ctrl + N","Ctrl + S","Ctrl + P"],a:0,e:"En Word en español, Ctrl + G es Guardar. Ctrl + N es Negrita y Ctrl + P es Imprimir."},
+{q:"¿Para qué sirve un Estilo en Word?",o:["Para cambiar solo el color de una letra","Para aplicar formato consistente a títulos y texto","Para insertar una imagen","Para corregir la ortografía"],a:1,e:"Los estilos aplican fuente, tamaño, color y espaciado de forma consistente, y permiten crear una tabla de contenido automática."},
+{q:"¿Dónde se inserta una tabla de contenido automática?",o:["Referencias > Tabla de contenido","Insertar > Imagen","Diseño > Márgenes","Revisar > Ortografía"],a:0,e:"Se crea desde la pestaña Referencias, y se actualiza cuando cambian los títulos con estilos."},
+{q:"¿Qué hace Ctrl + Z?",o:["Cierra el documento","Deshace la última acción","Copia el texto","Pega el texto"],a:1,e:"Ctrl + Z deshace. Ctrl + Y rehace la acción deshecha."},
+{q:"Para que un título aparezca en la tabla de contenido, debe tener aplicado:",o:["Negrita","Un estilo de título (Título 1, Título 2…)","Subrayado","Color azul"],a:1,e:"Solo los párrafos con estilos de título se recogen en la tabla de contenido."},
+{q:"¿Qué es un salto de página?",o:["Un cambio de fuente","Forzar que el texto siguiente empiece en una página nueva","Un encabezado","Una nota al pie"],a:1,e:"Insertar > Salto de página, o Ctrl + Enter, mueve el contenido siguiente a una página nueva."},
+{q:"¿Dónde se cambian los márgenes del documento?",o:["Archivo > Guardar como","Diseño > Márgenes","Inicio > Fuente","Vista > Zoom"],a:1,e:"En Diseño > Márgenes puedes elegir márgenes predefinidos o personalizados."},
+{q:"¿Para qué sirve Control de cambios?",o:["Para ver y aceptar ediciones de otras personas","Para cambiar la contraseña","Para imprimir en color","Para contar palabras"],a:0,e:"En Revisar > Control de cambios se registran inserciones, eliminaciones y comentarios para revisarlos y aceptarlos."},
+{q:"¿Cómo se inserta una nota al pie?",o:["Insertar > Encabezado","Referencias > Insertar nota al pie","Inicio > Párrafo","Diseño > Marca de agua"],a:1,e:"Referencias > Insertar nota al pie coloca la nota al final de la página con su número."},
+{q:"¿Qué muestra el conteo de palabras?",o:["Solo las páginas","Palabras, caracteres, párrafos y líneas del documento","Solo las imágenes","El tamaño del archivo"],a:1,e:"Revisar > Contar palabras, o la barra de estado, muestra palabras, caracteres con y sin espacios, párrafos y líneas."}
+],
+excel:[
+{q:"¿Qué fórmula suma el rango A1:A10?",o:["=SUMA(A1:A10)","=TOTAL(A1:A10)","=SUMAR(A1+A10)","SUMA A1:A10"],a:0,e:"=SUMA(A1:A10) suma todas las celdas del rango."},
+{q:"¿Qué significa $A$1 en una fórmula?",o:["Es un error","Es una referencia absoluta, no cambia al copiar","Es una moneda","Es una celda vacía"],a:1,e:"El signo $ fija la columna y la fila. Al copiar la fórmula, $A$1 siempre apunta a A1."},
+{q:"¿Qué función busca un valor en una tabla y devuelve otro de la misma fila?",o:["=SI()","=BUSCARV()","=PROMEDIO()","=CONTAR()"],a:1,e:"BUSCARV busca en la primera columna de una tabla y devuelve el valor de otra columna de esa fila."},
+{q:"¿Qué hace =PROMEDIO(B2:B6)?",o:["Suma los valores","Calcula el promedio de B2 a B6","Cuenta las celdas","Busca el valor mayor"],a:1,e:"PROMEDIO calcula la media aritmética de los valores del rango."},
+{q:"Si en A1 hay 10 y en B1 hay 3, ¿qué devuelve =A1/B1?",o:["3","3.33","30","13"],a:1,e:"10 / 3 = 3.33 aproximadamente."},
+{q:"¿Qué función cuenta solo las celdas con números?",o:["=CONTAR()","=CONTARA()","=CONTAR.SI()","=SUMA()"],a:0,e:"CONTAR cuenta celdas con números. CONTARA cuenta celdas no vacías, de cualquier tipo."},
+{q:"¿Qué hace el formato condicional?",o:["Cambia el formato según el valor de la celda","Borra los datos","Protege la hoja","Ordena la tabla"],a:0,e:"Inicio > Formato condicional resalta celdas que cumplen una regla, por ejemplo valores mayores que 100."},
+{q:"¿Qué es una tabla dinámica?",o:["Una tabla con bordes de colores","Un resumen que agrupa y analiza datos rápidamente","Una imagen insertada","Un gráfico fijo"],a:1,e:"Insertar > Tabla dinámica permite agrupar, filtrar y resumir grandes cantidades de datos sin fórmulas complejas."},
+{q:"¿Qué devuelve =SI(A1>=60,\"Aprobado\",\"Reprobado\") si A1 es 80?",o:["Reprobado","Aprobado","60","Error"],a:1,e:"Como 80 es mayor o igual que 60, la condición es verdadera y devuelve \"Aprobado\"."},
+{q:"¿Para qué sirve un gráfico en Excel?",o:["Solo para decorar","Para visualizar tendencias y comparar datos","Para borrar filas","Para proteger el archivo"],a:1,e:"Un gráfico convierte números en una imagen clara: tendencias, comparaciones y proporciones se ven de inmediato."}
+],
+powerpoint:[
+{q:"¿Qué es la diapositiva maestra?",o:["La primera diapositiva de la presentación","La plantilla que define diseño, fuentes y colores de todas las diapositivas","Una diapositiva con video","La diapositiva final"],a:1,e:"Vista > Patrón de diapositivas edita el diseño base que se aplica a toda la presentación."},
+{q:"¿Qué es una transición?",o:["El efecto al pasar de una diapositiva a otra","La animación de un texto dentro de la diapositiva","El cambio de tema","El sonido de fondo"],a:0,e:"Las transiciones están en la pestaña Transiciones y afectan cómo aparece la siguiente diapositiva."},
+{q:"¿Qué es una animación en PowerPoint?",o:["Un video insertado","El movimiento o efecto aplicado a un objeto dentro de una diapositiva","El cambio de diapositiva","La música de fondo"],a:1,e:"Animaciones se aplica a textos, imágenes o formas dentro de una diapositiva, por ejemplo aparecer o desplazarse."},
+{q:"¿Qué atajo inicia la presentación desde la primera diapositiva?",o:["F5","F1","Ctrl + P","Alt + Tab"],a:0,e:"F5 inicia desde el principio. Mayús + F5 inicia desde la diapositiva actual."},
+{q:"¿Dónde se cambia el diseño de una diapositiva?",o:["Inicio > Diseño","Archivo > Guardar","Vista > Notas","Insertar > Tabla"],a:0,e:"Inicio > Diseño ofrece diseños con título, contenido, dos columnas, etc."},
+{q:"¿Para qué sirve la vista Clasificador de diapositivas?",o:["Para ver todas las diapositivas en miniatura y reordenarlas","Para escribir notas","Para imprimir","Para grabar audio"],a:0,e:"Vista > Clasificador de diapositivas muestra todas en miniatura; ahí se reordenan arrastrando."},
+{q:"¿Qué debe tener una buena diapositiva?",o:["Mucho texto en letra pequeña","Poco texto, una idea principal e imagen de apoyo","Solo títulos","Fondos con muchos colores"],a:1,e:"Una diapositiva clara: poco texto, una idea por diapositiva, letra legible e imagen de apoyo."},
+{q:"¿Cómo se inserta una imagen en una diapositiva?",o:["Insertar > Imágenes","Inicio > Fuente","Diseño > Fondo","Revisar > Ortografía"],a:0,e:"Insertar > Imágenes permite elegir una imagen del equipo o de internet."},
+{q:"¿Qué es el panel de notas del orador?",o:["Las notas que solo ve el presentador para guiar su exposición","El pie de la diapositiva","El título","La lista de asistentes"],a:0,e:"En Vista Normal, el panel inferior es para notas del orador; no se muestran al público en la presentación."},
+{q:"¿Qué hace la opción 'Reproducir narración' al exportar a video?",o:["Graba la voz del presentador en la presentación","Cambia el idioma","Borra las animaciones","Imprime las diapositivas"],a:0,e:"Al grabar la presentación se puede narrar cada diapositiva y luego exportarla como video con voz y tiempos."}
+]
+};
+let current=[],idx=0,answers=[],timerId=null,seconds=0,mode='practica',appName='';
+function shuffle(a){return a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(v=>v[1]);}
+function start(app){
+  appName=app;
+  mode=document.querySelector('input[name=mode]:checked').value;
+  let pool = app==='mixto' ? shuffle([...Q.word.slice(0,7),...Q.excel.slice(0,7),...Q.powerpoint.slice(0,6)]) : shuffle([...Q[app]]);
+  current = app==='mixto' ? pool.slice(0,20) : pool.slice(0,10);
+  seconds = app==='mixto' ? 30*60 : 15*60;
+  idx=0; answers=[];
+  document.getElementById('start').classList.add('hidden');
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('quiz').classList.remove('hidden');
+  document.getElementById('quizTitle').textContent = app==='mixto'?'Examen mixto — Word, Excel y PowerPoint':(app==='word'?'Examen Word':app==='excel'?'Examen Excel':'Examen PowerPoint');
+  document.getElementById('quizSub').textContent = mode==='practica'?'Modo práctica':'Modo examen';
+  clearInterval(timerId);
+  timerId=setInterval(()=>{seconds--; if(seconds<=0){finish();return;} const m=String(Math.floor(seconds/60)).padStart(2,'0'), s=String(seconds%60).padStart(2,'0'); document.getElementById('timer').textContent=m+':'+s;},1000);
+  showQ();
+}
+function showQ(){
+  const q=current[idx];
+  document.getElementById('bar').style.width=(idx/current.length*100)+'%';
+  document.getElementById('question').textContent=(idx+1)+'. '+q.q;
+  document.getElementById('explain').classList.add('hidden');
+  document.getElementById('nextBtn').classList.add('hidden');
+  const box=document.getElementById('options'); box.innerHTML='';
+  q.o.forEach((txt,i)=>{
+    const b=document.createElement('button'); b.className='opt'; b.textContent=String.fromCharCode(65+i)+'. '+txt;
+    b.onclick=()=>answer(i,b); box.appendChild(b);
+  });
+}
+function answer(i,btn){
+  const q=current[idx];
+  const correct=i===q.a;
+  answers[idx]={q,chosen:i,correct};
+  document.querySelectorAll('.opt').forEach((b,j)=>{b.disabled=true; if(j===q.a)b.classList.add('correct'); else if(j===i)b.classList.add('wrong');});
+  if(mode==='practica'){
+    const ex=document.getElementById('explain'); ex.innerHTML=(correct?'✅ Correcto. ':'❌ Incorrecto. ')+q.e; ex.classList.remove('hidden');
+  }
+  const nb=document.getElementById('nextBtn'); nb.textContent=idx===current.length-1?'Ver resultado →':'Siguiente →'; nb.classList.remove('hidden');
+  nb.onclick=()=>{idx++; if(idx>=current.length)finish(); else showQ();};
+}
+function finish(){
+  clearInterval(timerId);
+  const ok=answers.filter(a=>a&&a.correct).length;
+  const pct=Math.round(ok/current.length*100);
+  document.getElementById('quiz').classList.add('hidden');
+  document.getElementById('result').classList.remove('hidden');
+  document.getElementById('score').textContent=pct+'%';
+  document.getElementById('verdict').innerHTML='<b>'+ok+' de '+current.length+' correctas.</b> '+(pct>=70?'<span class="pass">¡Aprobado! Estás listo para certificarte.</span>':'<span class="fail">Aún no apruebas. Repasa las explicaciones y vuelve a intentarlo.</span>');
+  document.getElementById('breakdown').innerHTML='<tr><th>Área</th><th>Aciertos</th></tr>'+['word','excel','powerpoint'].map(k=>{
+    const list=answers.filter(a=>a && Q[k].includes(a.q)); if(!list.length)return '';
+    const c=list.filter(a=>a.correct).length; const name=k==='word'?'Word':k==='excel'?'Excel':'PowerPoint';
+    return '<tr><td>'+name+'</td><td>'+c+' / '+list.length+'</td></tr>';
+  }).join('');
+  document.getElementById('review').innerHTML='<h3 style="margin-top:18px">Repaso</h3>'+answers.map((a,i)=>'<p style="margin-top:10px"><b>'+(i+1)+'.</b> '+a.q.q+'<br>'+(a.correct?'✅':'❌')+' Tu respuesta: '+a.q.o[a.chosen]+'<br>✔ Correcta: '+a.q.o[a.q.a]+'<br><small>'+a.q.e+'</small></p>').join('');
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.app').forEach(b=>b.onclick=()=>start(b.dataset.app));
+document.getElementById('restartBtn').onclick=()=>start(appName);
+document.getElementById('homeBtn').onclick=()=>{document.getElementById('result').classList.add('hidden');document.getElementById('start').classList.remove('hidden');};
+</script>
+</body>
+</html>
